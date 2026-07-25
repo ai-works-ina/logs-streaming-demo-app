@@ -164,10 +164,15 @@ def products():
         r = get_redis()
         cached = r.get("products")
         if cached:
-            cache_hit = True
-            data = json.loads(cached)
-            db_ms = 0
-        else:
+            try:
+                data = json.loads(cached)
+                cache_hit = True
+                db_ms = 0
+            except json.JSONDecodeError:
+                log.warning("corrupted cache entry, falling back to db",
+                            extra={"event": "cache_corrupted", "request_id": rid})
+                cached = None
+        if not cached:
             rows, db_ms = db_query("SELECT id, name, price FROM products LIMIT 20")
             data = [{"id": a, "name": b, "price": float(c)} for a, b, c in rows]
             r.setex("products", 10, json.dumps(data))
