@@ -169,7 +169,7 @@ def products():
             db_ms = 0
         else:
             rows, db_ms = db_query("SELECT id, name, price FROM products LIMIT 20")
-            data = [{"id": a, "name": b, "price": float(c)} for a, b, c in rows]
+            data = [{"id": a, "name": b, "price": float(c) if c is not None else 0.0} for a, b, c in rows]
             r.setex("products", 10, json.dumps(data))
     except redis_lib.exceptions.RedisError as exc:
         # degrade gracefully: redis down -> hit the db directly
@@ -177,7 +177,7 @@ def products():
                     extra={"event": "cache_degraded", "request_id": rid, "error": "redis_unreachable"})
         try:
             rows, db_ms = db_query("SELECT id, name, price FROM products LIMIT 20")
-            data = [{"id": a, "name": b, "price": float(c)} for a, b, c in rows]
+            data = [{"id": a, "name": b, "price": float(c) if c is not None else 0.0} for a, b, c in rows]
         except psycopg2.OperationalError as exc2:
             return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc2)
     except psycopg2.OperationalError as exc:
