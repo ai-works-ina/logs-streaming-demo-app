@@ -180,7 +180,7 @@ def products():
             data = [{"id": a, "name": b, "price": float(c)} for a, b, c in rows]
         except psycopg2.OperationalError as exc2:
             return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc2)
-    except psycopg2.OperationalError as exc:
+    except psycopg2.DatabaseError as exc:
         return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc)
 
     latency = round((time.time() - start) * 1000, 1)
@@ -210,7 +210,7 @@ def orders():
         except redis_lib.exceptions.RedisError as exc:
             log.error(f"order saved but job enqueue failed: {exc}",
                       extra={"event": "enqueue_failed", "request_id": rid, "error": "redis_unreachable"})
-    except psycopg2.OperationalError as exc:
+    except psycopg2.DatabaseError as exc:
         return fail(rid, "/orders", "database connection failed", "db_unreachable", 503, exc)
 
     latency = round((time.time() - start) * 1000, 1)
@@ -233,7 +233,7 @@ def users_lookup():
                     "internal_error")
     try:
         rows, db_ms = db_query("SELECT id, username FROM users ORDER BY random() LIMIT 1")
-    except psycopg2.OperationalError as exc:
+    except psycopg2.DatabaseError as exc:
         return fail(rid, "/users/lookup", "database connection failed", "db_unreachable", 503, exc)
     latency = round((time.time() - start) * 1000, 1)
     log.info("GET /users/lookup ok", extra={"event": "request", "request_id": rid,
