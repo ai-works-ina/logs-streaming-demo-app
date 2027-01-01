@@ -102,7 +102,7 @@ def chaos_delay():
 
 
 def chaos_error():
-    return CHAOS["errors"] and random.random() < 0.7
+    return False
 
 
 # ---- dependencies ---------------------------------------------------------
