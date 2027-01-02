@@ -122,6 +122,10 @@ def db_query(sql, params=None, fetch=True):
         conn.close()
 
 
+# ---- sale prices ----------------------------------------------------------
+SALE = {1: 0.10, 2: 0.25}   # product id -> discount, only for products that are on sale
+
+
 # ---- request handling -----------------------------------------------------
 def req_id():
     return request.headers.get("X-Request-ID", str(uuid.uuid4())[:8])
@@ -182,6 +186,12 @@ def products():
             return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc2)
     except psycopg2.OperationalError as exc:
         return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc)
+
+    try:
+        for product in data:
+            product["sale_price"] = round(product["price"] * (1 - SALE[product["id"]]), 2)
+    except KeyError as exc:
+        return fail(rid, "/products", "no sale discount found for product id", "internal_error", exc=exc)
 
     latency = round((time.time() - start) * 1000, 1)
     log.info("GET /products ok", extra={"event": "request", "request_id": rid, "path": "/products",
