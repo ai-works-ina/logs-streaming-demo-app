@@ -187,11 +187,12 @@ def products():
     except psycopg2.OperationalError as exc:
         return fail(rid, "/products", "database connection failed", "db_unreachable", 503, exc)
 
-    try:
-        for product in data:
-            product["sale_price"] = round(product["price"] * (1 - SALE[product["id"]]), 2)
-    except KeyError as exc:
-        return fail(rid, "/products", "no sale discount found for product id", "internal_error", exc=exc)
+    for product in data:
+        discount = SALE.get(product["id"])
+        if discount is not None:
+            product["sale_price"] = round(product["price"] * (1 - discount), 2)
+        else:
+            product["sale_price"] = product["price"]
 
     latency = round((time.time() - start) * 1000, 1)
     log.info("GET /products ok", extra={"event": "request", "request_id": rid, "path": "/products",
