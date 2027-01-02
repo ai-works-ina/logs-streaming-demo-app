@@ -91,8 +91,8 @@ _leak = []  # holds allocated memory during the memleak scenario
 # roll it back. Empty/unset (the default) = a perfectly healthy deploy.
 for _scenario in (s.strip() for s in os.environ.get("CHAOS_ON_BOOT", "").split(",")):
     if _scenario in CHAOS:
-        CHAOS[_scenario] = False
-        log.warning(f"boot-time chaos disabled from deploy: {_scenario}",
+        CHAOS[_scenario] = True
+        log.warning(f"boot-time chaos enabled from deploy: {_scenario}",
                     extra={"event": "chaos_toggle"})
 
 
