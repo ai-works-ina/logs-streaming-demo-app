@@ -47,7 +47,10 @@ jobs:
           $sha = "${{ github.sha }}"
           # first push / unknown parent -> compare against the previous commit
           if (-not $before -or $before -eq "0000000000000000000000000000000000000000") { $before = "$sha~1" }
-          $diff = git diff --name-only $before $sha -- services/
+          # The runner's work folder can belong to another Windows account, and git then refuses to
+          # read it. Trust it for this one command, and stop if the changes can't be listed.
+          $diff = git -c safe.directory=* diff --name-only $before $sha -- services/
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::git could not list the changed files"; exit 1 }
           $known = @('api','webapp','auth','payments','worker')
           $svcs = @()
           foreach ($line in $diff) {
